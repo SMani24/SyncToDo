@@ -66,14 +66,12 @@ export default function AnalyticsDashboard({ todos = [], lists = [], onClose }) 
 
   return (
     <div style={{
-      padding: '20px',
-      overflowY: 'auto',
-      maxHeight: '100%',
+      padding: '4px 0 12px',
       color: 'var(--text)'
     }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-        <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '20px' }}>
+        <div style={{ minWidth: 0, flex: '1 1 200px' }}>
           <h2 style={{ fontSize: '20px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span>📊</span> Productivity Insights & Metrics
           </h2>
@@ -91,7 +89,9 @@ export default function AnalyticsDashboard({ todos = [], lists = [], onClose }) 
               background: 'var(--surface-elevated)',
               color: 'var(--text)',
               fontSize: '12px',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              flexShrink: 0
             }}
           >
             Back to Tasks
@@ -188,19 +188,36 @@ export default function AnalyticsDashboard({ todos = [], lists = [], onClose }) 
         boxShadow: 'var(--card-shadow)',
         marginBottom: '24px'
       }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <div>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: '10px',
+          flexWrap: 'wrap',
+          marginBottom: '16px'
+        }}>
+          <div style={{ minWidth: 0, flex: '1 1 180px' }}>
             <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0 }}>7-Day Completion Velocity</h3>
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Daily tasks completed across all devices</span>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginTop: '2px' }}>
+              Daily tasks completed across all devices
+            </span>
           </div>
-          <span style={{
-            fontSize: '11px',
-            padding: '4px 10px',
-            borderRadius: '20px',
-            background: 'var(--tag-bg)',
-            color: 'var(--tag-text)',
-            fontWeight: 600
-          }}>
+          <span
+            data-testid="velocity-range-pill"
+            style={{
+              fontSize: '11px',
+              lineHeight: 1.2,
+              padding: '5px 11px',
+              borderRadius: '999px',
+              background: 'var(--tag-bg)',
+              color: 'var(--tag-text)',
+              fontWeight: 700,
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              display: 'inline-flex',
+              alignItems: 'center'
+            }}
+          >
             Last 7 Days
           </span>
         </div>
@@ -243,7 +260,7 @@ export default function AnalyticsDashboard({ todos = [], lists = [], onClose }) 
       {/* Project Breakdown & Priority Distribution Grid */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
         gap: '16px'
       }}>
         {/* Project Lists Progress */}
@@ -261,11 +278,14 @@ export default function AnalyticsDashboard({ todos = [], lists = [], onClose }) 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {listStats.map(list => (
               <div key={list.id}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span>{normalizeListIcon(list.icon)}</span> {list.name}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                    <span style={{ flexShrink: 0 }}>{normalizeListIcon(list.icon)}</span>
+                    <span dir="auto" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', unicodeBidi: 'plaintext' }}>
+                      {list.name}
+                    </span>
                   </span>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
                     {list.completed}/{list.total} ({list.rate}%)
                   </span>
                 </div>
