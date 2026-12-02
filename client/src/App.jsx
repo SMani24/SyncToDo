@@ -4677,6 +4677,7 @@ export default function App() {
         {/* Right Side Task Detail Inspector (Laptop & Tablet) */}
         {!isPhone && selectedTodo && (
           <TaskDetailPanel
+            key={selectedTodo.id}
             calendarType={calendarType}
             todo={selectedTodo}
             lists={syncState.lists}
@@ -4699,6 +4700,7 @@ export default function App() {
       {/* Phone Bottom Sheet Task Detail Inspector */}
       {deviceType === 'phone' && selectedTodo && (
         <TaskDetailPanel
+          key={selectedTodo.id}
           calendarType={calendarType}
           todo={selectedTodo}
           lists={syncState.lists}

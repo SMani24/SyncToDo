@@ -30,35 +30,64 @@ export default function TaskDetailPanel({
   const titleInputRef = useRef(null);
   const notesInputRef = useRef(null);
   const stepInputRef = useRef(null);
-  const draftRef = useRef(null);
-
   const isInlineNote = Boolean(todo && (todo.isInlineHandwriting || (todo.handwriting && (!todo.title || todo.title === 'Handwritten task' || todo.title.trim() === ''))));
 
-  draftRef.current = todo ? {
-    id: todo.id,
-    titleText,
-    notesText,
-    savedTitle: todo.title || '',
-    savedNotes: todo.notes || '',
-    isInlineNote
-  } : null;
+  const draftRef = useRef({
+    id: todo?.id || null,
+    titleText: todo?.title || '',
+    notesText: todo?.notes || '',
+    savedTitle: todo?.title || '',
+    savedNotes: todo?.notes || '',
+    isInlineNote,
+    titleDirty: false,
+    notesDirty: false
+  });
 
-  const flushDrafts = () => {
+  // Only refresh saved server metadata during render when bound to the SAME todo ID;
+  // NEVER bind a new todo.id to previous state during render!
+  if (todo && draftRef.current && draftRef.current.id === todo.id) {
+    draftRef.current.savedTitle = todo.title || '';
+    draftRef.current.savedNotes = todo.notes || '';
+    draftRef.current.isInlineNote = isInlineNote;
+  }
+
+  const handleTitleChange = (val) => {
+    setTitleText(val);
+    if (todo && draftRef.current && draftRef.current.id === todo.id) {
+      draftRef.current.titleText = val;
+      draftRef.current.titleDirty = true;
+    }
+  };
+
+  const handleNotesChange = (val) => {
+    setNotesText(val);
+    if (todo && draftRef.current && draftRef.current.id === todo.id) {
+      draftRef.current.notesText = val;
+      draftRef.current.notesDirty = true;
+    }
+  };
+
+  const flushDrafts = (expectedId = null) => {
     const d = draftRef.current;
     if (!d || !d.id) return;
+    if (expectedId && d.id !== expectedId) return;
     const patch = {};
-    const trimmedTitle = d.titleText.trim();
-    if (d.isInlineNote) {
-      const normalizedSaved = d.savedTitle === 'Handwritten task' ? '' : d.savedTitle;
-      if (trimmedTitle !== normalizedSaved) {
+    if (d.titleDirty) {
+      const trimmedTitle = d.titleText.trim();
+      if (d.isInlineNote) {
+        const normalizedSaved = d.savedTitle === 'Handwritten task' ? '' : d.savedTitle;
+        if (trimmedTitle !== normalizedSaved) {
+          patch.title = trimmedTitle;
+        }
+      } else if (trimmedTitle && trimmedTitle !== d.savedTitle) {
         patch.title = trimmedTitle;
       }
-    } else if (trimmedTitle && trimmedTitle !== d.savedTitle) {
-      patch.title = trimmedTitle;
     }
-    if (d.notesText !== d.savedNotes) {
+    if (d.notesDirty && d.notesText !== d.savedNotes) {
       patch.notes = d.notesText;
     }
+    d.titleDirty = false;
+    d.notesDirty = false;
     if (Object.keys(patch).length > 0) {
       syncEngine.updateTodo(d.id, patch);
       if ('title' in patch) d.savedTitle = patch.title;
@@ -66,29 +95,53 @@ export default function TaskDetailPanel({
     }
   };
 
-  // Reset per-task drafts only when switching to a different todo, flushing previous drafts first
+  // Reset per-task drafts when switching to a different todo, flushing ONLY dirty drafts of the previous ID
   useEffect(() => {
+    const currentId = todo?.id || null;
+    if (draftRef.current && draftRef.current.id && draftRef.current.id !== currentId) {
+      flushDrafts(draftRef.current.id);
+    }
+    draftRef.current = {
+      id: currentId,
+      titleText: todo?.title || '',
+      notesText: todo?.notes || '',
+      savedTitle: todo?.title || '',
+      savedNotes: todo?.notes || '',
+      isInlineNote,
+      titleDirty: false,
+      notesDirty: false
+    };
     setTitleText(todo?.title || '');
     setNotesText(todo?.notes || '');
     setNewStepText('');
     setShowCalendarModal(false);
     setRecurrenceIntervalDraft(String(todo?.recurrenceInterval || 1));
     return () => {
-      flushDrafts();
+      if (currentId) {
+        flushDrafts(currentId);
+      }
     };
   }, [todo?.id]);
 
-  // Sync external title updates only when user is not actively typing in the title input
+  // Sync external title updates only when user is not actively typing or holding dirty edits
   useEffect(() => {
-    if (document.activeElement !== titleInputRef.current) {
-      setTitleText(todo?.title || '');
+    if (document.activeElement !== titleInputRef.current && !draftRef.current?.titleDirty) {
+      const nextTitle = todo?.title || '';
+      setTitleText(nextTitle);
+      if (draftRef.current && draftRef.current.id === todo?.id) {
+        draftRef.current.titleText = nextTitle;
+      }
     }
   }, [todo?.title]);
 
-  // Sync external notes updates only when user is not actively typing in the notes textarea
+  // Sync external notes updates only when user is not actively typing or holding dirty edits
   useEffect(() => {
-    if (document.activeElement !== notesInputRef.current) {
-      setNotesText(todo?.notes || '');
+    if (document.activeElement !== notesInputRef.current && !draftRef.current?.notesDirty) {
+      const nextNotes = todo?.notes || '';
+      setNotesText(nextNotes);
+      if (draftRef.current && draftRef.current.id === todo?.id) {
+        draftRef.current.notesText = nextNotes;
+      }
     }
   }, [todo?.notes]);
 
@@ -102,29 +155,50 @@ export default function TaskDetailPanel({
   const doneStepsCount = steps.filter(s => s.completed).length;
 
   const handleClose = () => {
-    flushDrafts();
+    flushDrafts(todo.id);
     onClose();
   };
 
   const commitTitle = () => {
+    if (draftRef.current && draftRef.current.id === todo.id) {
+      draftRef.current.titleDirty = false;
+    }
     const trimmed = titleText.trim();
     if (isInlineNote) {
       const normalizedSaved = todo.title === 'Handwritten task' ? '' : (todo.title || '');
       if (trimmed !== normalizedSaved) {
         syncEngine.updateTodo(todo.id, { title: trimmed });
+        if (draftRef.current && draftRef.current.id === todo.id) {
+          draftRef.current.savedTitle = trimmed;
+          draftRef.current.titleText = trimmed;
+        }
       }
       return;
     }
     if (trimmed && trimmed !== todo.title) {
       syncEngine.updateTodo(todo.id, { title: trimmed });
+      if (draftRef.current && draftRef.current.id === todo.id) {
+        draftRef.current.savedTitle = trimmed;
+        draftRef.current.titleText = trimmed;
+      }
     } else if (!trimmed) {
       setTitleText(todo.title);
+      if (draftRef.current && draftRef.current.id === todo.id) {
+        draftRef.current.titleText = todo.title || '';
+      }
     }
   };
 
   const commitNotes = () => {
+    if (draftRef.current && draftRef.current.id === todo.id) {
+      draftRef.current.notesDirty = false;
+    }
     if (notesText !== (todo.notes || '')) {
       syncEngine.updateTodo(todo.id, { notes: notesText });
+      if (draftRef.current && draftRef.current.id === todo.id) {
+        draftRef.current.savedNotes = notesText;
+        draftRef.current.notesText = notesText;
+      }
     }
   };
 
@@ -276,7 +350,7 @@ export default function TaskDetailPanel({
                 type="text"
                 placeholder="Optional text title / transcription..."
                 value={titleText === 'Handwritten task' ? '' : titleText}
-                onChange={(e) => setTitleText(e.target.value)}
+                onChange={(e) => handleTitleChange(e.target.value)}
                 onBlur={commitTitle}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -300,7 +374,7 @@ export default function TaskDetailPanel({
               ref={titleInputRef}
               type="text"
               value={titleText}
-              onChange={(e) => setTitleText(e.target.value)}
+              onChange={(e) => handleTitleChange(e.target.value)}
               onBlur={commitTitle}
               dir={detectBidiDirection(titleText)}
               onKeyDown={(e) => {
@@ -761,7 +835,7 @@ export default function TaskDetailPanel({
             rows={4}
             placeholder="Add notes, links, or details..."
             value={notesText}
-            onChange={(e) => setNotesText(e.target.value)}
+            onChange={(e) => handleNotesChange(e.target.value)}
             onBlur={commitNotes}
             dir={hasPersianChar(notesText) ? 'rtl' : 'ltr'}
             style={{
