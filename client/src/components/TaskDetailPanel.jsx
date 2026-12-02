@@ -3,6 +3,7 @@ import { Icon } from './SvgIcons';
 import { normalizeListIcon, hasPersianChar, detectBidiDirection, isTodoPinnedInContext, isTodoInMyDay } from '../syncEngine';
 import { formatCalendarDate, getLogicalDateStr, getStoredDayStartHour } from '../utils/calendar';
 import CalendarPickerModal from './CalendarPickerModal';
+import StyledSelect from './StyledSelect';
 
 export default function TaskDetailPanel({
   calendarType = 'gregorian',
@@ -607,10 +608,20 @@ export default function TaskDetailPanel({
             <label style={{ fontSize: '10.5px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
               List
             </label>
-            <select
+            <StyledSelect
               value={todo.listId || 'inbox'}
-              onChange={(e) => syncEngine.updateTodo(todo.id, { listId: e.target.value })}
-              style={{
+              onChange={(val) => syncEngine.updateTodo(todo.id, { listId: val })}
+              deviceType={deviceType}
+              modalTitle="Move to List"
+              headerIcon="list"
+              testId="detail-list-select"
+              wrapperStyle={{ width: '100%' }}
+              options={lists.map((l) => ({
+                value: l.id,
+                label: l.name,
+                icon: normalizeListIcon(l.icon)
+              }))}
+              buttonStyle={{
                 width: '100%',
                 padding: '8px 10px',
                 borderRadius: '10px',
@@ -618,41 +629,39 @@ export default function TaskDetailPanel({
                 background: 'var(--bg-subtle)',
                 color: 'var(--text)',
                 fontSize: '12.5px',
-                fontWeight: 600,
-                outline: 'none'
+                fontWeight: 600
               }}
-            >
-              {lists.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {normalizeListIcon(l.icon)} {l.name}
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           <div>
             <label style={{ fontSize: '10.5px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
               Priority
             </label>
-            <select
+            <StyledSelect
               value={todo.priority || 'medium'}
-              onChange={(e) => syncEngine.updateTodo(todo.id, { priority: e.target.value })}
-              style={{
+              onChange={(val) => syncEngine.updateTodo(todo.id, { priority: val })}
+              deviceType={deviceType}
+              modalTitle="Priority"
+              headerIcon="flag"
+              testId="detail-priority-select"
+              wrapperStyle={{ width: '100%' }}
+              options={[
+                { value: 'low', label: 'Low', dotColor: '#38bdf8' },
+                { value: 'medium', label: 'Medium', dotColor: '#f59e0b' },
+                { value: 'high', label: 'High Priority', dotColor: '#ef4444', color: '#ef4444' }
+              ]}
+              buttonStyle={{
                 width: '100%',
                 padding: '8px 10px',
                 borderRadius: '10px',
                 border: '1px solid var(--border)',
                 background: 'var(--bg-subtle)',
-                color: 'var(--text)',
+                color: todo.priority === 'high' ? '#ef4444' : 'var(--text)',
                 fontSize: '12.5px',
-                fontWeight: 600,
-                outline: 'none'
+                fontWeight: 600
               }}
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High Priority</option>
-            </select>
+            />
           </div>
         </div>
 
@@ -775,22 +784,33 @@ export default function TaskDetailPanel({
               Repeat Schedule
             </label>
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-              <select
+              <StyledSelect
                 value={todo.recurrence || 'none'}
-                onChange={(e) => syncEngine.updateTodo(todo.id, { recurrence: e.target.value })}
-                style={{
-                  flex: 1, padding: '7px 8px', borderRadius: '8px',
-                  border: '1px solid var(--border)', background: 'var(--surface)',
-                  color: 'var(--text)', fontSize: '12px', fontWeight: 600
+                onChange={(val) => syncEngine.updateTodo(todo.id, { recurrence: val })}
+                deviceType={deviceType}
+                modalTitle="Repeat Schedule"
+                headerIcon="repeat"
+                testId="repeat-schedule-select"
+                wrapperStyle={{ flex: 1, minWidth: 0 }}
+                options={[
+                  { value: 'none', label: 'Does not repeat' },
+                  { value: 'daily', label: 'Daily' },
+                  { value: 'weekdays', label: 'Weekdays (Mon–Fri)' },
+                  { value: 'weekly', label: 'Weekly' },
+                  { value: 'monthly', label: 'Monthly' },
+                  { value: 'custom', label: 'Custom interval (days)' }
+                ]}
+                buttonStyle={{
+                  width: '100%',
+                  padding: '7px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface)',
+                  color: 'var(--text)',
+                  fontSize: '12.5px',
+                  fontWeight: 600
                 }}
-              >
-                <option value="none">Does not repeat</option>
-                <option value="daily">Daily</option>
-                <option value="weekdays">Weekdays (Mon–Fri)</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="custom">Custom interval (days)</option>
-              </select>
+              />
 
               {todo.recurrence === 'custom' && (
                 <input

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useMemo } from 'react';
 import { Icon } from './SvgIcons';
+import StyledSelect from './StyledSelect';
 import { CALENDAR_TYPES, formatCalendarDate, formatFullHeaderDate, formatDueDateBadge, DAY_START_HOUR_OPTIONS, getLogicalDateStr } from '../utils/calendar';
 import { buildImportBatch, buildChatGPTInstructions } from '../../../shared/taskImport.js';
 
@@ -371,12 +372,17 @@ export default function SettingsModal({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <select
+            <StyledSelect
               value={dayStartHour}
-              onChange={(e) => onSelectDayStartHour && onSelectDayStartHour(Number(e.target.value))}
-              style={{
-                flex: 1,
-                minWidth: '200px',
+              onChange={(val) => onSelectDayStartHour && onSelectDayStartHour(Number(val))}
+              deviceType={deviceType}
+              modalTitle="Start of New Day"
+              headerIcon="sun"
+              testId="day-start-hour-select"
+              wrapperStyle={{ flex: 1, minWidth: '200px' }}
+              options={DAY_START_HOUR_OPTIONS}
+              buttonStyle={{
+                width: '100%',
                 height: '38px',
                 padding: '0 12px',
                 borderRadius: '10px',
@@ -384,17 +390,9 @@ export default function SettingsModal({
                 background: 'var(--surface)',
                 color: 'var(--text)',
                 fontSize: '13px',
-                fontWeight: 700,
-                outline: 'none',
-                cursor: 'pointer'
+                fontWeight: 700
               }}
-            >
-              {DAY_START_HOUR_OPTIONS.map(opt => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: 1.4 }}>

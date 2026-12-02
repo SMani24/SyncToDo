@@ -32,6 +32,7 @@ import {
   formatFullHeaderDate
 } from './utils/calendar';
 import TaskDetailPanel from './components/TaskDetailPanel';
+import StyledSelect from './components/StyledSelect';
 import { Icon, parseNaturalTaskInput } from './components/SvgIcons';
 
 export function BidiTaskTitle({ title }) {
@@ -565,9 +566,17 @@ export default function App() {
     deviceTypeRef.current = deviceType;
   }, [deviceType]);
   const lastActiveInputRef = useRef(null);
+  const [styledSelectOpenCount, setStyledSelectOpenCount] = useState(0);
+
+  useEffect(() => {
+    const onToggle = (e) => setStyledSelectOpenCount(e?.detail?.count || 0);
+    window.addEventListener('styledselect-toggle', onToggle);
+    return () => window.removeEventListener('styledselect-toggle', onToggle);
+  }, []);
 
   // Android hardware back button & modal management
   const anyModalOpen = Boolean(
+    styledSelectOpenCount > 0 ||
     isInputFocused ||
     isCompactSidebarOpen ||
     showListPickerSheet ||
@@ -658,6 +667,9 @@ export default function App() {
       // If Android Back just dismissed the IME a moment ago, consume this back press
       // so it does not simultaneously dismiss the underlying modal/panel
       if (Date.now() - lastKeyboardHideTimeRef.current < 220) {
+        return true;
+      }
+      if (typeof window.__closeActiveStyledSelect === 'function' && window.__closeActiveStyledSelect()) {
         return true;
       }
       if (showQuickAddCalendar) {
@@ -3434,21 +3446,29 @@ export default function App() {
                   <Icon name="pen" size={12} /> Stylus
                 </button>
 
-                <select
+                <StyledSelect
                   value={filterPriority}
-                  onChange={(e) => setFilterPriority(e.target.value)}
-                  style={{
-                    padding: '5px 10px', borderRadius: '8px',
+                  onChange={setFilterPriority}
+                  deviceType={deviceType}
+                  modalTitle="Filter by Priority"
+                  headerIcon="flag"
+                  testId="filter-priority-select"
+                  options={[
+                    { value: 'all', label: 'All Priorities' },
+                    { value: 'high', label: 'High Priority', dotColor: '#ef4444', color: '#ef4444' },
+                    { value: 'medium', label: 'Medium', dotColor: '#f59e0b' },
+                    { value: 'low', label: 'Low', dotColor: '#38bdf8' }
+                  ]}
+                  buttonStyle={{
+                    padding: '5px 10px',
+                    borderRadius: '999px',
                     border: '1px solid var(--border)',
-                    backgroundColor: 'var(--bg)', color: 'var(--text)',
-                    fontSize: '11px', fontWeight: 600, outline: 'none'
+                    backgroundColor: filterPriority !== 'all' ? 'var(--tag-bg)' : 'transparent',
+                    color: filterPriority !== 'all' ? 'var(--primary)' : 'var(--text-muted)',
+                    fontSize: '11px',
+                    fontWeight: 600
                   }}
-                >
-                  <option value="all">All Priorities</option>
-                  <option value="high">High Priority</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </select>
+                />
               </div>
             </div>
           )}
@@ -4569,51 +4589,53 @@ export default function App() {
 
                 {/* Priority Selector (Laptop / Tablet) */}
                 {!isPhone && (
-                  <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-                    <select
-                      value={newPriority}
-                      onChange={(e) => setNewPriority(e.target.value)}
-                      title="Set task priority"
-                      style={{
-                        padding: '8px 10px 8px 27px',
-                        borderRadius: '10px',
-                        border: newPriority === 'high'
-                          ? '1.5px solid #ef4444'
-                          : newPriority === 'low'
-                          ? '1.5px solid #38bdf8'
-                          : '1px solid var(--border)',
-                        backgroundColor: newPriority === 'high'
-                          ? 'rgba(239, 68, 68, 0.12)'
-                          : 'var(--surface-elevated)',
-                        color: newPriority === 'high'
-                          ? '#ef4444'
-                          : newPriority === 'low'
-                          ? '#38bdf8'
-                          : 'var(--text)',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        outline: 'none',
-                        cursor: 'pointer',
-                        appearance: 'none',
-                        WebkitAppearance: 'none',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <option value="low" style={{ background: 'var(--surface)', color: 'var(--text)' }}>Low</option>
-                      <option value="medium" style={{ background: 'var(--surface)', color: 'var(--text)' }}>Medium</option>
-                      <option value="high" style={{ background: 'var(--surface)', color: '#ef4444' }}>High</option>
-                    </select>
-                    <span style={{
-                      position: 'absolute',
-                      left: '8px',
-                      pointerEvents: 'none',
-                      color: newPriority === 'high' ? '#ef4444' : newPriority === 'low' ? '#38bdf8' : 'var(--text-muted)',
-                      display: 'flex',
-                      alignItems: 'center'
-                    }}>
-                      <Icon name="flag" size={12} />
-                    </span>
-                  </div>
+                  <StyledSelect
+                    value={newPriority}
+                    onChange={setNewPriority}
+                    deviceType={deviceType}
+                    modalTitle="Task Priority"
+                    headerIcon="flag"
+                    testId="quick-add-priority-select"
+                    title="Set task priority"
+                    leadingIcon={(
+                      <Icon
+                        name="flag"
+                        size={12}
+                        style={{
+                          color: newPriority === 'high'
+                            ? '#ef4444'
+                            : newPriority === 'low'
+                            ? '#38bdf8'
+                            : 'var(--text-muted)'
+                        }}
+                      />
+                    )}
+                    options={[
+                      { value: 'low', label: 'Low', dotColor: '#38bdf8' },
+                      { value: 'medium', label: 'Medium', dotColor: '#f59e0b' },
+                      { value: 'high', label: 'High', dotColor: '#ef4444', color: '#ef4444' }
+                    ]}
+                    buttonStyle={{
+                      padding: '8px 10px',
+                      borderRadius: '10px',
+                      border: newPriority === 'high'
+                        ? '1.5px solid #ef4444'
+                        : newPriority === 'low'
+                        ? '1.5px solid #38bdf8'
+                        : '1px solid var(--border)',
+                      backgroundColor: newPriority === 'high'
+                        ? 'rgba(239, 68, 68, 0.12)'
+                        : 'var(--surface-elevated)',
+                      color: newPriority === 'high'
+                        ? '#ef4444'
+                        : newPriority === 'low'
+                        ? '#38bdf8'
+                        : 'var(--text)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      transition: 'all 0.15s ease'
+                    }}
+                  />
                 )}
 
                 {/* Inline Pen Strip Toggle */}

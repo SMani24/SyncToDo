@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Icon } from './SvgIcons';
+import StyledSelect from './StyledSelect';
 import {
   toPersianDigits,
   toJalaali,
@@ -327,53 +328,50 @@ export default function CalendarPickerModal({
           {/* Month & Year Selectors */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, justifyContent: 'center' }}>
             {/* Month Select */}
-            <select
+            <StyledSelect
               value={viewMonth}
-              onChange={(e) => setViewMonth(parseInt(e.target.value, 10))}
-              style={{
+              onChange={(val) => setViewMonth(Number(val))}
+              deviceType={deviceType}
+              modalTitle={isRTL ? 'انتخاب ماه' : 'Select Month'}
+              headerIcon="cal"
+              dir={isRTL ? 'rtl' : 'ltr'}
+              testId="calendar-month-select"
+              options={monthNames.map((name, idx) => ({ value: idx + 1, label: name }))}
+              buttonStyle={{
                 padding: '6px 10px',
                 borderRadius: '8px',
                 border: '1px solid var(--border)',
                 background: 'var(--surface-elevated)',
                 color: 'var(--text)',
                 fontSize: '13px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                textAlign: isRTL ? 'right' : 'left'
+                fontWeight: 700
               }}
-            >
-              {monthNames.map((name, idx) => (
-                <option key={idx} value={idx + 1}>
-                  {name}
-                </option>
-              ))}
-            </select>
+            />
 
             {/* Year Input / Select */}
-            <select
+            <StyledSelect
               value={viewYear}
-              onChange={(e) => setViewYear(parseInt(e.target.value, 10))}
-              style={{
+              onChange={(val) => setViewYear(Number(val))}
+              deviceType={deviceType}
+              modalTitle={isRTL ? 'انتخاب سال' : 'Select Year'}
+              headerIcon="cal"
+              dir={isRTL ? 'rtl' : 'ltr'}
+              testId="calendar-year-select"
+              minMenuWidth={112}
+              options={Array.from({ length: 15 }, (_, i) => {
+                const yr = viewYear - 5 + i;
+                return { value: yr, label: String(isRTL ? toPersianDigits(yr) : yr) };
+              })}
+              buttonStyle={{
                 padding: '6px 10px',
                 borderRadius: '8px',
                 border: '1px solid var(--border)',
                 background: 'var(--surface-elevated)',
                 color: 'var(--text)',
                 fontSize: '13px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                textAlign: 'center'
+                fontWeight: 700
               }}
-            >
-              {Array.from({ length: 15 }, (_, i) => {
-                const yr = viewYear - 5 + i;
-                return (
-                  <option key={yr} value={yr}>
-                    {isRTL ? toPersianDigits(yr) : yr}
-                  </option>
-                );
-              })}
-            </select>
+            />
           </div>
 
           {/* Next Month Button */}
